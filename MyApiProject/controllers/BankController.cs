@@ -21,9 +21,31 @@ namespace MyApiProject.Controllers
         [HttpPost]
         public IActionResult AddAccount([FromBody] Bank newAccount)
         {
-            newAccount.Id = Accounts.Count + 2;
+
+            //VALIDATION WILL BE DONE WHEN USER ADDS ACCOUNT SO OBVIOUSLY IN POST
+            if (string.IsNullOrWhiteSpace(newAccount.AccountNumber) || newAccount.AccountNumber.Length < 8)
+                return BadRequest(new { message = "Invalid account number format." });
+
+            //check for duplicates
+            //checks if any item in that list has the same AccountNumber as the new one.
+            var existing = Accounts.FirstOrDefault(a => a.AccountNumber == newAccount.AccountNumber);
+            if (existing != null)
+            //returns conflict response meaning response couldnt be completed
+                return Conflict(new { message = "Account already exists." });
+
+            //external validation
+            if (newAccount.BankName != "ABSA" && newAccount.BankName != "FNB" && newAccount.BankName != "Nedbank")
+                return BadRequest(new { messahe = "Unkown bank name." });
+
+            //Passed all checks
+            newAccount.Id = Accounts.Count + 1;
             Accounts.Add(newAccount);
-            return Ok(Accounts);
+
+            return Ok(new { message = "Account validated and added successfully.", newAccount });
+            
+            // newAccount.Id = Accounts.Count + 1;
+            // Accounts.Add(newAccount);
+            // return Ok(newAccount);
         }
 
         [HttpDelete("{id}")]
@@ -46,7 +68,7 @@ namespace MyApiProject.Controllers
             existingAcc.BankName = updatedAcc.BankName;
             existingAcc.Balance = updatedAcc.Balance;
 
-            return Ok();
+            return Ok(existingAcc);
         }
     }
 }
