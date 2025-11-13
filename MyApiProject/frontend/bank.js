@@ -77,13 +77,30 @@ document.addEventListener("DOMContentLoaded", function() {
             headers: { "Content-Type" : "application/json"},
             body: JSON.stringify(addedAcc)
         })
-        .then(() => {
+        .then(async response => {
+            //frontend validation messages
+            if(!response.ok){
+                //backend returned 400,409,500
+                const errorData = await response.json().catch(() => null);
+                let message = "Something went wrong.";
+
+                if(response.status === 400) //bad request
+                    message = errorData?.message || "Validation failed - check your input.";
+                else if(response.status === 409) //conflict error
+                    message = errorData?.message || "Account already exists.";
+                else if (response.status === 500)
+                    message = "Server error - please try again later";
+
+                alert(message);
+                throw new Error(message);
+            }
+
             console.log("Added account:", addedAcc);
             document.getElementById("bank-name").value = "";
             document.getElementById("account-num").value = "";
             document.getElementById("balance").value = "";
             LoadAccounts();
-        })
+        })        
         .catch(err => console.error("Error adding account:", err));
     });
     LoadAccounts();
